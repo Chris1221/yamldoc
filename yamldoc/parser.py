@@ -1,3 +1,4 @@
+import re
 import yamldoc.entries
 from datetime import date
 
@@ -130,6 +131,10 @@ def parse_yaml(file_path, char="#'", debug=False, exclude_char="#'!", override_e
 
                 if nspaces == 0:
                     current_entry = None
+                    # A leading document marker may have a trailing comment.
+                    # Do not skip separators between populated documents.
+                    if not things and re.fullmatch(r"---(?:[ \t]+#.*)?", line.rstrip()):
+                        continue
                     if line.startswith(char):
                         meta = meta + line.rstrip()
                     elif line.startswith("#"):
