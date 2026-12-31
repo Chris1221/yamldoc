@@ -3,6 +3,8 @@ import yamldoc
 import yaml
 import sys
 import io
+from pathlib import Path
+from tempfile import TemporaryDirectory
 
 def check_boolean_cooercion(value, output):
     """Checks that the boolean cooercion works as expected"""
@@ -335,6 +337,29 @@ class TestSpacing(unittest.TestCase):
 
 
 class TestEdgeCases(unittest.TestCase):
+    def test_document_start_marker(self):
+        # Regression test for issue #17
+        content = (
+            "#' Included templates\n"
+            "include:\n"
+            "  - template: example/first.yml\n"
+            "  - template: example/second.yml\n"
+        )
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "config.yaml"
+            path.write_text(content)
+            expected = get_output(path)
+            for prefix in ("---\n", "# config\n--- # version: 1\n"):
+                with self.subTest(prefix=prefix):
+                    path.write_text(prefix + content)
+                    self.assertEqual(get_output(path), expected)
+
+    def test_key_starting_with_three_dashes(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "config.yaml"
+            path.write_text("---name: value\n")
+            self.assertEqual(yamldoc.parse_yaml(path)[0].key, "---name")
+
     def test_ordinary_comment_without_colon(self):
         # Regression test for issue #26
         output = get_output("test/yaml/ordinary_comments.yaml")
